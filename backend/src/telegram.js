@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'crypto';
 import { getSettings } from './settings.js';
 import { formatVnDate, vnd } from './notify.js';
 
@@ -15,6 +16,30 @@ export function getTelegramConfig() {
   };
 }
 
+export function getTelegramWebhookSecret(token) {
+  const explicit = (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
+  if (explicit) return explicit;
+  if (!token) return '';
+  return createHmac('sha256', 'moc-tg-webhook-v1').update(String(token)).digest('hex').slice(0, 48);
+}
+
+export function verifyTelegramWebhookSecret(headerSecret) {
+  const cfg = getTelegramConfig();
+  if (!cfg.token) return false;
+  // Nếu quản trị viên cấu hình TELEGRAM_WEBHOOK_SECRET hoặc header có gửi secret thì kiểm tra nghiêm ngặt
+  const expected = getTelegramWebhookSecret(cfg.token);
+  if (!process.env.TELEGRAM_WEBHOOK_SECRET && !headerSecret) {
+    // Cho phép tương thích ngược nếu webhook cũ chưa đăng ký lại secret_token,
+    // nhưng bên dưới handleTelegramUpdate vẫn kiểm tra chặt chatId chủ studio.
+    return true;
+  }
+  if (typeof headerSecret !== 'string' || !expected) return false;
+  const a = Buffer.from(headerSecret);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
 /**
  * Tự động đăng ký Webhook với máy chủ Telegram để nhận tin nhắn 2 chiều
  */
@@ -22,8 +47,13 @@ export async function registerTelegramWebhook(token, domain = null) {
   if (!token) return { ok: false };
   const host = domain || process.env.RENDER_EXTERNAL_URL || process.env.APP_URL || 'https://buithuongmakeup.onrender.com';
   const webhookUrl = `${host.replace(/\/+$/, '')}/api/telegram/webhook`;
+  const secretToken = getTelegramWebhookSecret(token);
   try {
-    const res = await fetch(`https://api.telegram.org/bot${token}/setWebhook?url=${encodeURIComponent(webhookUrl)}`);
+    const res = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: webhookUrl, secret_token: secretToken }),
+    });
     const json = await res.json().catch(() => null);
     return { ok: json?.ok, description: json?.description, webhookUrl };
   } catch (e) {
@@ -224,6 +254,26 @@ export async function handleTelegramUpdate(update) {
 
   const textLower = rawText.toLowerCase();
   const cfg = getTelegramConfig();
+  const ownerChatId = String(cfg.chatId || '').trim();
+  const isOwner = ownerChatId && String(chatId) === ownerChatId;
+
+  // Chặn người lạ truy cập dữ liệu đơn hàng của studio qua Bot
+  if (!isOwner) {
+    if (textLower === '/start' && !ownerChatId) {
+      await sendTelegramWithKeyboard(
+        `👋 <b>Trợ lý Bùi Thương Makeup</b>\nChat ID của bạn là: <code>${chatId}</code>\nHãy dán Chat ID này vào trang Quản trị để kích hoạt quyền chủ studio.`,
+        null,
+        chatId
+      );
+    } else {
+      await sendTelegramWithKeyboard(
+        '⛔ Tài khoản Telegram này không được cấp quyền xem dữ liệu của Bùi Thương Makeup.',
+        null,
+        chatId
+      );
+    }
+    return { ok: true, handled: true };
+  }
 
   // Nút bàn phím cố định dưới màn hình chat
   const defaultKeyboard = [

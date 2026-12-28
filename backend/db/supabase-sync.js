@@ -177,6 +177,33 @@ export async function pullFromSupabase() {
         })();
       }
 
+      // 9b. REVIEWS (đánh giá khách hàng)
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS reviews (
+          id         INTEGER PRIMARY KEY,
+          author     TEXT NOT NULL,
+          service    TEXT,
+          rating     INTEGER NOT NULL DEFAULT 5,
+          content    TEXT NOT NULL,
+          status     TEXT NOT NULL DEFAULT 'pending',
+          created_at TIMESTAMP DEFAULT NOW()
+        )
+      `);
+      const reviews = await client.query('SELECT * FROM reviews ORDER BY id');
+      if (reviews.rows.length > 0) {
+        db.transaction(() => {
+          db.prepare('DELETE FROM reviews').run();
+          const ins = db.prepare(`
+            INSERT INTO reviews (id, author, service, rating, content, status, created_at)
+            VALUES (@id, @author, @service, @rating, @content, @status, @created_at)
+          `);
+          reviews.rows.forEach(r => ins.run({
+            ...r,
+            created_at: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
+          }));
+        })();
+      }
+
       // 10. UPLOADED FILES (khôi phục ảnh đĩa từ Cloud)
       try {
         const files = await client.query('SELECT filename, data FROM uploaded_files');
@@ -400,6 +427,37 @@ export async function pushAllToSupabase() {
         `, [g.id, g.title, g.category, g.kind, g.image_path, g.before_image, g.after_image, g.alt_text, g.sort_order, g.active]);
       }
 
+      // 9b. REVIEWS (đánh giá khách hàng)
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS reviews (
+          id         INTEGER PRIMARY KEY,
+          author     TEXT NOT NULL,
+          service    TEXT,
+          rating     INTEGER NOT NULL DEFAULT 5,
+          content    TEXT NOT NULL,
+          status     TEXT NOT NULL DEFAULT 'pending',
+          created_at TIMESTAMP DEFAULT NOW()
+        )
+      `);
+      const reviews = db.prepare('SELECT * FROM reviews').all();
+      if (reviews.length > 0) {
+        await client.query('DELETE FROM reviews WHERE NOT (id = ANY($1::int[]))', [reviews.map(r => r.id)]);
+      } else {
+        await client.query('DELETE FROM reviews');
+      }
+      for (const r of reviews) {
+        await client.query(`
+          INSERT INTO reviews (id, author, service, rating, content, status)
+          VALUES ($1, $2, $3, $4, $5, $6)
+          ON CONFLICT (id) DO UPDATE SET
+            author = excluded.author,
+            service = excluded.service,
+            rating = excluded.rating,
+            content = excluded.content,
+            status = excluded.status
+        `, [r.id, r.author, r.service, r.rating, r.content, r.status]);
+      }
+
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK');
@@ -410,6 +468,21 @@ export async function pushAllToSupabase() {
   } catch (err) {
     logger.warn({ error: err.message }, '[Supabase] Background sync failed, will retry');
   }
+}
+
+/**
+ * Giữ Supabase Free luôn thức (tối đa 1 lần mỗi 30 phút khi /api/health được ping)
+ */
+let lastSupabasePing = 0;
+export function pingSupabase() {
+  const now = Date.now();
+  if (now - lastSupabasePing < 30 * 60_000) return;
+  const p = getSupabasePool();
+  if (!p) return;
+  lastSupabasePing = now;
+  p.query('SELECT 1').catch((err) => {
+    logger.warn({ error: err.message }, '[Supabase] Keep-alive ping failed');
+  });
 }
 
 /**

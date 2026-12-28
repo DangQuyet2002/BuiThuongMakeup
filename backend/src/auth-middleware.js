@@ -1,14 +1,25 @@
+import { timingSafeEqual } from 'crypto';
 import { resolveSession, can, logAudit, createUser, countUsers } from './users.js';
 import { logger } from './logger.js';
 import { db } from '../db/database.js';
 import { triggerSyncToSupabase } from '../db/supabase-sync.js';
 
-const LEGACY_TOKEN = process.env.ADMIN_TOKEN || 'moc-admin-2026';
+// Chỉ bật mã chung cũ khi quản trị viên cấu hình tường minh biến môi trường ADMIN_TOKEN (>= 16 ký tự)
+const RAW_LEGACY = (process.env.ADMIN_TOKEN || '').trim();
+export const LEGACY_TOKEN = RAW_LEGACY.length >= 16 ? RAW_LEGACY : null;
+
+export function matchLegacyToken(candidate) {
+  if (!LEGACY_TOKEN || typeof candidate !== 'string') return false;
+  const a = Buffer.from(candidate);
+  const b = Buffer.from(LEGACY_TOKEN);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
 function extractToken(req) {
   const header = req.headers['authorization'];
   if (header && header.startsWith('Bearer ')) return header.slice(7).trim();
-  return req.headers['x-admin-token'] || req.query.token || null;
+  return req.headers['x-admin-token'] || null;
 }
 
 export function authenticate(req, res, next) {
@@ -25,7 +36,7 @@ export function authenticate(req, res, next) {
     return next();
   }
 
-  if (token === LEGACY_TOKEN) {
+  if (matchLegacyToken(token)) {
     req.user = { id: null, username: 'legacy', displayName: 'Mã chung', role: 'owner', legacy: true };
     req.authMethod = 'legacy';
     return next();
@@ -74,7 +85,7 @@ export async function ensureInitialAdmin() {
     password,
     displayName: 'Chủ studio',
     role: 'owner',
-    mustChange: 0,
+    mustChange: generated ? 1 : 0,
   });
 
   if (!r.ok) {
@@ -130,6 +141,6 @@ export function authStatus() {
   return {
     userCount: users,
     activeSessions: sessions,
-    legacyTokenEnabled: !!process.env.ADMIN_TOKEN,
+    legacyTokenEnabled: !!LEGACY_TOKEN,
   };
 }

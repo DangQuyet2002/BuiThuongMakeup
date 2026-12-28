@@ -201,6 +201,20 @@ export function getSettings() {
   };
 }
 
+// Phiên bản dành cho API công khai (/api/settings): loại bỏ mọi khóa/token nội bộ
+export function getPublicSettings() {
+  const full = getSettings();
+  const {
+    telegramBotToken,
+    telegramChatId,
+    telegramEnabled,
+    reminderHoursAhead,
+    reminderIntervalMinutes,
+    ...pub
+  } = full;
+  return pub;
+}
+
 // Thay toàn bộ danh sách ảnh (dùng cho "đặt làm ảnh bìa" và sắp xếp lại).
 // `paths` phải là mảng các đường dẫn hợp lệ.
 function replaceList(paths, prev) {

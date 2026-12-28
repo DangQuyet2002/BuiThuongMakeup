@@ -329,23 +329,32 @@ export function ensureInitialData() {
   ];
 
   db.transaction(() => {
-    const count = db.prepare('SELECT COUNT(*) c FROM services').get().c;
-    if (count === 0) {
+    const svcCount = db.prepare('SELECT COUNT(*) c FROM services').get().c;
+    if (svcCount === 0) {
       const insSvc = db.prepare(`
-        INSERT INTO services (name,slug,description,duration,price,featured,tag,time_label,features,sort_order)
+        INSERT OR IGNORE INTO services (name,slug,description,duration,price,featured,tag,time_label,features,sort_order)
         VALUES (@name,@slug,@description,@duration,@price,@featured,@tag,@time_label,@features,@sort_order)
       `);
       defaultServices.forEach((s, i) => insSvc.run({ ...s, features: JSON.stringify(s.features || []), sort_order: i + 1 }));
+    }
 
+    const addCount = db.prepare('SELECT COUNT(*) c FROM addons').get().c;
+    if (addCount === 0) {
       const insAdd = db.prepare('INSERT INTO addons (name,note,price,sort_order) VALUES (@name,@note,@price,@sort_order)');
       defaultAddons.forEach((a, i) => insAdd.run({ ...a, sort_order: i + 1 }));
+    }
 
+    const comboCount = db.prepare('SELECT COUNT(*) c FROM combos').get().c;
+    if (comboCount === 0) {
       const insCombo = db.prepare(`
         INSERT OR IGNORE INTO combos (name,slug,description,old_price,price,featured,tag,features,sort_order)
         VALUES (@name,@slug,@description,@old_price,@price,@featured,@tag,@features,@sort_order)
       `);
       defaultCombos.forEach((c, i) => insCombo.run({ ...c, features: JSON.stringify(c.features || []), sort_order: i + 1 }));
+    }
 
+    const artCount = db.prepare('SELECT COUNT(*) c FROM artists').get().c;
+    if (artCount === 0) {
       const insArt = db.prepare('INSERT INTO artists (name,initials,specialty,years,sort_order) VALUES (@name,@initials,@specialty,@years,@sort_order)');
       defaultArtists.forEach((a, i) => insArt.run({ ...a, sort_order: i + 1 }));
     }

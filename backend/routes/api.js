@@ -9,7 +9,7 @@ import { rateLimit } from '../src/rate-limit.js';
 import { notifyBookingCreated } from '../src/notifications.js';
 import * as catalog from '../src/catalog.js';
 import { listGallery } from '../src/gallery.js';
-import { getSettings } from '../src/settings.js';
+import { getSettings, getPublicSettings } from '../src/settings.js';
 import * as reviews from '../src/reviews.js';
 import { triggerSyncToSupabase } from '../db/supabase-sync.js';
 import { notifyOwnerBookingCreated } from '../src/telegram.js';
@@ -79,7 +79,7 @@ router.get('/gallery', readLimiter, (req, res) => {
 
 // Nội dung trang chủ do quản trị viên chỉnh (ảnh đầu trang, thống kê, thông tin liên hệ).
 router.get('/settings', readLimiter, (req, res) => {
-  res.json({ ok: true, data: getSettings() });
+  res.json({ ok: true, data: getPublicSettings() });
 });
 
 // Đánh giá đã được quản trị viên duyệt
@@ -91,6 +91,7 @@ router.get('/reviews', readLimiter, (req, res) => {
 router.post('/reviews', reviewLimiter, (req, res) => {
   const r = reviews.createReview(req.body || {});
   if (!r.ok) return res.status(400).json({ ok: false, error: r.error });
+  triggerSyncToSupabase();
   res.status(201).json({
     ok: true,
     data: r.data,
@@ -242,20 +243,15 @@ router.post('/bookings', bookingLimiter, async (req, res) => {
 });
 
 router.get('/bookings/lookup', lookupLimiter, (req, res) => {
-  const { code, phone } = req.query;
-  if (!code && !phone) {
-    return res.status(400).json({ ok: false, error: 'Cần truyền code hoặc phone' });
+  const code = String(req.query.code || '').trim().toUpperCase();
+  if (!code) {
+    return res.status(400).json({ ok: false, error: 'Vui lòng nhập mã đơn đặt lịch để tra cứu' });
   }
 
-  let rows = [];
-  if (code) {
-    rows = db.prepare('SELECT * FROM bookings WHERE code = ?').all(String(code).trim());
-  } else {
-    rows = db.prepare('SELECT * FROM bookings WHERE phone = ? ORDER BY date DESC').all(normalizePhone(phone));
-  }
+  const rows = db.prepare('SELECT id, code, service_name, combo_name, date, time, duration, customer, phone, location_type, addons, total, deposit_amount, deposit_status, status, created_at FROM bookings WHERE UPPER(code) = ?').all(code);
 
   if (!rows.length) {
-    return res.status(404).json({ ok: false, error: 'Không tìm thấy lịch đặt nào' });
+    return res.status(404).json({ ok: false, error: 'Không tìm thấy lịch đặt nào với mã đơn này' });
   }
 
   res.json({
@@ -263,7 +259,7 @@ router.get('/bookings/lookup', lookupLimiter, (req, res) => {
     data: rows.map((r) => ({
       ...r,
       addons: (() => { try { return JSON.parse(r.addons || '[]'); } catch { return []; } })(),
-      phone: r.phone.replace(/(\d{4})\d{3}(\d{3})/, '$1***$2'),
+      phone: String(r.phone || '').replace(/(\d{3})\d+(\d{3})/, '$1****$2'),
     })),
   });
 });
@@ -280,7 +276,10 @@ router.post('/hold', readLimiter, (req, res) => {
 // Endpoint nhận tin nhắn Webhook từ Telegram Bot
 router.post('/telegram/webhook', async (req, res) => {
   try {
-    const { handleTelegramUpdate } = await import('../src/telegram.js');
+    const { handleTelegramUpdate, verifyTelegramWebhookSecret } = await import('../src/telegram.js');
+    if (!verifyTelegramWebhookSecret(req.headers['x-telegram-bot-api-secret-token'])) {
+      return res.status(401).json({ ok: false, error: 'Invalid webhook secret' });
+    }
     await handleTelegramUpdate(req.body);
     res.json({ ok: true });
   } catch (e) {

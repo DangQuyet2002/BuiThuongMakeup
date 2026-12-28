@@ -16,7 +16,7 @@ import {
   listSessions, revokeAllSessions, listAudit, can, ROLES,
 } from '../src/users.js';
 import {
-  authenticate, requireRole, blockIfMustChangePassword, auditAction, authStatus,
+  authenticate, requireRole, blockIfMustChangePassword, auditAction, authStatus, matchLegacyToken,
 } from '../src/auth-middleware.js';
 import { hashPassword, generatePassword, verifyPassword } from '../src/auth.js';
 import * as catalog from '../src/catalog.js';
@@ -25,6 +25,7 @@ import * as settings from '../src/settings.js';
 import * as reviews from '../src/reviews.js';
 import { upload, publicUrl, uploadsStatus, MAX_UPLOAD_MB, saveUploadToCloud, isCloudinaryEnabled, uploadToCloudinary } from '../src/uploads.js';
 import { db } from '../db/database.js';
+import { triggerSyncToSupabase } from '../db/supabase-sync.js';
 import { logger } from '../src/logger.js';
 
 const router = Router();
@@ -40,8 +41,7 @@ router.post('/login', loginLimiter, (req, res) => {
   const { username, password, token } = req.body || {};
 
   if (!username && token) {
-    const LEGACY = process.env.ADMIN_TOKEN || 'moc-admin-2026';
-    if (token === LEGACY) {
+    if (matchLegacyToken(token)) {
       logger.warn({ ip: req.ip }, 'đăng nhập bằng mã chung cũ');
       return res.json({ ok: true, data: { token, legacy: true, user: { username: 'legacy', role: 'owner' } } });
     }
@@ -662,6 +662,7 @@ router.patch('/reviews/:id/status', requireRole('write'), auditAction('duyet_dan
   const status = String(req.body?.status || '').trim();
   const r = reviews.setReviewStatus(Number(req.params.id), status);
   if (!r.ok) return res.status(400).json({ ok: false, error: r.error });
+  triggerSyncToSupabase();
   const msg = status === 'approved'
     ? 'Đã duyệt hiển thị bình luận'
     : status === 'hidden'
@@ -673,6 +674,7 @@ router.patch('/reviews/:id/status', requireRole('write'), auditAction('duyet_dan
 router.delete('/reviews/:id', requireRole('write'), auditAction('xoa_danh_gia'), (req, res) => {
   const r = reviews.deleteReview(Number(req.params.id));
   if (!r.ok) return res.status(404).json({ ok: false, error: r.error });
+  triggerSyncToSupabase();
   res.json({ ok: true, message: 'Đã xoá bình luận' });
 });
 

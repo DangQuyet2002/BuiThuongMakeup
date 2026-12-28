@@ -17,7 +17,7 @@ for (const envPath of [join(__serverDir, '.env'), join(__serverDir, '..', '.env'
 }
 
 import { initSchema } from './db/database.js';
-import { pullFromSupabase, pushAllToSupabase } from './db/supabase-sync.js';
+import { pullFromSupabase, pushAllToSupabase, pingSupabase } from './db/supabase-sync.js';
 import apiRoutes from './routes/api.js';
 import adminRoutes from './routes/admin.js';
 import { startReminderJob, stopReminderJob } from './src/reminder-job.js';
@@ -50,6 +50,7 @@ app.use(express.json({ limit: '100kb' }));
 app.use(requestLogger);
 
 app.get('/api/health', (req, res) => {
+  pingSupabase();
   res.json({
     ok: true,
     data: {
@@ -108,23 +109,40 @@ function noCacheHtml(res, path) {
 
 const mainPage = 'portfolio.html';
 
-app.get('/portfolio', (req, res) => {
+app.get(['/portfolio', '/portfolio.html', '/index.html'], (req, res) => {
   return res.redirect(302, '/');
 });
 
-app.get('/index.html', (req, res) => {
-  return res.redirect(302, '/');
+// Chỉ phục vụ theo danh sách cho phép (allowlist) để tuyệt đối không lộ thư mục /backend, file .db, .env, .log
+app.get('/', (req, res) => {
+  const mainFile = join(publicDir, mainPage);
+  noCacheHtml(res, mainPage);
+  return res.sendFile(mainFile);
 });
 
-app.use(express.static(publicDir, { index: mainPage, setHeaders: noCacheHtml }));
+app.get('/admin.html', (req, res) => {
+  const adminFile = join(publicDir, 'admin.html');
+  noCacheHtml(res, 'admin.html');
+  return res.sendFile(adminFile);
+});
+
+app.get('/api-client.js', (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  return res.sendFile(join(publicDir, 'api-client.js'));
+});
 
 app.use((req, res) => {
-  if (req.path.startsWith('/api')) {
-    return res.status(404).json({ ok: false, error: 'Endpoint không tồn tại' });
+  if (
+    req.path.startsWith('/api') ||
+    req.path.startsWith('/backend') ||
+    req.path.startsWith('/.') ||
+    /\.(db|sqlite|sql|log|env|bat|json|js|map)$/i.test(req.path)
+  ) {
+    return res.status(404).json({ ok: false, error: 'Không tìm thấy tài nguyên' });
   }
   const mainFile = join(publicDir, mainPage);
   if (existsSync(mainFile)) {
-    // 404 trả về trang chủ — cũng là HTML nên phải chặn đệm tương tự
     noCacheHtml(res, mainPage);
     return res.status(404).sendFile(mainFile);
   }
