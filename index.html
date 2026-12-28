@@ -456,6 +456,339 @@
       background: var(--pink-100)
     }
 
+    /* ---- Bảng giá dạng menu (dễ nhìn, căn thẳng hàng) ---- */
+    .pm-phone {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      padding: 9px 20px;
+      border-radius: 999px;
+      background: var(--pink-50);
+      border: 1px solid var(--pink-100);
+      color: var(--pink-800);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background .2s, border-color .2s
+    }
+
+    .pm-phone:hover {
+      background: var(--pink-100);
+      border-color: var(--pink-400)
+    }
+
+    .pm-phone svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      flex-shrink: 0
+    }
+
+    .pm-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      margin-top: 40px;
+      align-items: stretch
+    }
+
+    .pm-card {
+      background: #fff;
+      border: 1px solid var(--pink-100);
+      border-radius: var(--radius-xl);
+      padding: 28px;
+      box-shadow: 0 8px 28px rgba(153, 53, 86, .06);
+      display: flex;
+      flex-direction: column
+    }
+
+    .pm-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      margin-bottom: 16px;
+      border-bottom: 1.5px solid var(--pink-50)
+    }
+
+    .pm-head .pm-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--pink-50);
+      color: var(--pink-600);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0
+    }
+
+    .pm-head .pm-ico svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round
+    }
+
+    .pm-head-text {
+      display: grid;
+      gap: 2px
+    }
+
+    .pm-head h3 {
+      margin: 0;
+      font-family: var(--sans);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--pink-800)
+    }
+
+    .pm-head small {
+      font-size: 13px;
+      color: var(--gray-400)
+    }
+
+    .pm-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      flex: 1
+    }
+
+    /* Nhóm 1: Makeup cá nhân (mỗi mục là 1 khối rõ ràng Basic / VIP) */
+    .pm-list--tiered {
+      gap: 12px;
+      justify-content: space-between
+    }
+
+    .pm-group {
+      background: #FDFBFC;
+      border: 1px solid var(--pink-50);
+      border-radius: 12px;
+      padding: 14px 16px;
+      transition: border-color .2s, background .2s
+    }
+
+    .pm-group:hover {
+      border-color: var(--pink-100);
+      background: #FFF9FB
+    }
+
+    .pm-group-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--gray-900);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .pm-group-title::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--pink-400);
+      flex-shrink: 0
+    }
+
+    .pm-tiers {
+      display: grid;
+      gap: 7px
+    }
+
+    .pm-tier {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px
+    }
+
+    .pm-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 54px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .02em
+    }
+
+    .pm-badge--basic {
+      background: var(--gray-50);
+      color: var(--gray-600)
+    }
+
+    .pm-badge--vip {
+      background: var(--pink-50);
+      color: var(--pink-800);
+      border: 0.5px solid var(--pink-100)
+    }
+
+    .pm-val {
+      font-family: var(--sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--pink-600);
+      white-space: nowrap
+    }
+
+    /* Nhóm 2: Cô dâu, cưới hỏi (bảng dòng gọn gàng, căn thẳng số) */
+    .pm-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 13px 10px;
+      border-bottom: 1px dashed var(--pink-100);
+      border-radius: 8px;
+      transition: background .15s
+    }
+
+    .pm-row:hover {
+      background: #FFF9FB
+    }
+
+    .pm-row:last-child {
+      border-bottom: 0
+    }
+
+    .pm-row--highlight {
+      background: var(--pink-50);
+      border-bottom-color: transparent;
+      margin: 4px 0
+    }
+
+    .pm-row--highlight:hover {
+      background: var(--pink-50)
+    }
+
+    .pm-name {
+      position: relative;
+      padding-left: 16px;
+      color: var(--gray-900);
+      font-size: 15px;
+      font-weight: 500
+    }
+
+    .pm-row--highlight .pm-name {
+      font-weight: 700;
+      color: var(--pink-900)
+    }
+
+    .pm-name::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--pink-400)
+    }
+
+    .pm-price {
+      font-family: var(--sans);
+      font-variant-numeric: tabular-nums;
+      color: var(--pink-600);
+      font-size: 15.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      text-align: right
+    }
+
+    .pm-row--highlight .pm-price {
+      color: var(--pink-800);
+      font-size: 16.5px
+    }
+
+    /* Khung ghi chú 3 ô ngang dễ lướt mắt */
+    .pm-note {
+      margin-top: 24px;
+      padding: 20px 24px;
+      border-radius: var(--radius-xl);
+      background: var(--pink-50);
+      border: 1px dashed var(--pink-400)
+    }
+
+    .pm-note-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--pink-800)
+    }
+
+    .pm-note ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px
+    }
+
+    .pm-note li {
+      background: rgba(255, 255, 255, .75);
+      border: 0.5px solid var(--pink-100);
+      border-radius: 10px;
+      padding: 12px 14px 12px 34px;
+      position: relative;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--gray-900)
+    }
+
+    .pm-note li::before {
+      content: "♥";
+      position: absolute;
+      left: 13px;
+      top: 12px;
+      font-size: 13px;
+      color: var(--pink-400)
+    }
+
+    .pm-cta {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 28px
+    }
+
+    @media (max-width: 900px) {
+      .pm-grid { grid-template-columns: 1fr }
+      .pm-note ul { grid-template-columns: 1fr }
+    }
+
+    @media (max-width: 480px) {
+      .pm-card { padding: 20px 16px }
+      .pm-row { padding: 12px 6px; gap: 10px }
+      .pm-name { font-size: 14px }
+      .pm-price, .pm-val { font-size: 14px }
+      .pm-head h3 { font-size: 15px }
+      .pm-note { padding: 16px }
+    }
+
     .gallery {
       background: var(--pink-50)
     }
@@ -2479,9 +2812,7 @@
         <p class="hero-note">Còn 3 khung giờ trống trong tuần này</p>
       </div>
       <div class="hero-visual">
-        <div class="hero-photo" id="heroPhoto">
-          <img src="/uploads/anh-mtzivoga-31420bfc.jpg" alt="Khách hàng tại Bùi Thương Makeup" fetchpriority="high" decoding="async">
-        </div>
+        <div class="hero-photo" id="heroPhoto"></div>
         <div class="hero-dots" id="heroDots"></div>
         <div class="hero-badge"><b>1.200+</b><small>khách hàng đã tin chọn</small></div>
       </div>
@@ -2501,52 +2832,101 @@
     <div class="wrap">
       <div class="center">
         <div class="eyebrow">Bảng giá</div>
-        <h2>Chọn gói phù hợp với bạn</h2>
+        <h2>Bảng giá Bùi Thương Makeup</h2>
         <div class="rule"></div>
-        <p class="lead" style="margin-top:20px">Giá đã bao gồm tư vấn phong cách, sản phẩm chính hãng và chỉnh makeup
-          trước khi ra về.</p>
+        <a class="pm-phone" href="tel:0969445318">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          SĐT: 0969 445 318
+        </a>
       </div>
 
-      <div class="svc-grid" id="svcGrid">
-        <div class="svc">
-          <h3>Makeup dự tiệc</h3>
-          <div class="time">60 phút · 1 người</div>
-          <div class="price">650.000đ</div>
-          <ul>
-            <li>Trang điểm theo trang phục</li>
-            <li>Sản phẩm chính hãng, an toàn da</li>
-            <li>Giữ nét từ 8–10 tiếng</li>
-            <li>Chỉnh tóc nhẹ</li>
+      <div class="pm-grid">
+        <div class="pm-card">
+          <div class="pm-head">
+            <span class="pm-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+            </span>
+            <div class="pm-head-text">
+              <h3>Makeup cá nhân</h3>
+              <small>Tuỳ chọn gói Basic hoặc VIP</small>
+            </div>
+          </div>
+          <ul class="pm-list pm-list--tiered">
+            <li class="pm-group">
+              <div class="pm-group-title">Tiệc, party, event</div>
+              <div class="pm-tiers">
+                <div class="pm-tier">
+                  <span class="pm-badge pm-badge--basic">Basic</span>
+                  <span class="pm-val">350.000 – 400.000đ</span>
+                </div>
+                <div class="pm-tier">
+                  <span class="pm-badge pm-badge--vip">VIP</span>
+                  <span class="pm-val">450.000 – 500.000đ</span>
+                </div>
+              </div>
+            </li>
+            <li class="pm-group">
+              <div class="pm-group-title">Kỉ yếu, tốt nghiệp</div>
+              <div class="pm-tiers">
+                <div class="pm-tier">
+                  <span class="pm-badge pm-badge--basic">Basic</span>
+                  <span class="pm-val">350.000 – 400.000đ</span>
+                </div>
+                <div class="pm-tier">
+                  <span class="pm-badge pm-badge--vip">VIP</span>
+                  <span class="pm-val">500.000đ</span>
+                </div>
+              </div>
+            </li>
+            <li class="pm-group">
+              <div class="pm-group-title">Văn nghệ</div>
+              <div class="pm-tiers">
+                <div class="pm-tier">
+                  <span class="pm-badge pm-badge--basic">Basic</span>
+                  <span class="pm-val">150.000 – 250.000đ</span>
+                </div>
+                <div class="pm-tier">
+                  <span class="pm-badge pm-badge--vip">VIP</span>
+                  <span class="pm-val">350.000đ</span>
+                </div>
+              </div>
+            </li>
           </ul>
-          <a href="#datlich" class="btn btn-ghost btn-block">Chọn gói này</a>
         </div>
 
-        <div class="svc hot">
-          <div class="tag">Được chọn nhiều</div>
-          <h3>Makeup cô dâu</h3>
-          <div class="time">90 phút · có thử trước</div>
-          <div class="price">2.500.000đ</div>
-          <ul>
-            <li>Thử makeup trước ngày cưới</li>
-            <li>2 lần đổi dặm trong ngày</li>
-            <li>Làm tóc + phụ kiện</li>
-            <li>Hỗ trợ tại studio hoặc tận nơi</li>
+        <div class="pm-card">
+          <div class="pm-head">
+            <span class="pm-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20"/><path d="M12 21L8 9l4-6 4 6-4 12z"/></svg>
+            </span>
+            <div class="pm-head-text">
+              <h3>Makeup cô dâu, cưới hỏi</h3>
+              <small>Báo giá theo từng buổi lễ &amp; người thân</small>
+            </div>
+          </div>
+          <ul class="pm-list">
+            <li class="pm-row"><span class="pm-name">Cô dâu dạm</span><span class="pm-price">500.000đ</span></li>
+            <li class="pm-row"><span class="pm-name">Cô dâu tiệc chiều</span><span class="pm-price">700.000đ</span></li>
+            <li class="pm-row"><span class="pm-name">Cô dâu ăn hỏi</span><span class="pm-price">800.000đ</span></li>
+            <li class="pm-row pm-row--highlight"><span class="pm-name">Cô dâu cưới chính</span><span class="pm-price">1.300.000đ</span></li>
+            <li class="pm-row"><span class="pm-name">Mẹ sui</span><span class="pm-price">400.000 – 600.000đ</span></li>
+            <li class="pm-row"><span class="pm-name">Người nhà tiếp khách</span><span class="pm-price">70.000 – 200.000đ</span></li>
           </ul>
-          <a href="#datlich" class="btn btn-primary btn-block">Chọn gói này</a>
         </div>
+      </div>
 
-        <div class="svc">
-          <h3>Học makeup cá nhân</h3>
-          <div class="time">1 kèm 1 · 4 buổi</div>
-          <div class="price">3.200.000đ</div>
-          <ul>
-            <li>Lộ trình riêng theo khuôn mặt</li>
-            <li>Thực hành trên chính bạn</li>
-            <li>Tư vấn sản phẩm phù hợp</li>
-            <li>Giáo trình mang về</li>
-          </ul>
-          <a href="#datlich" class="btn btn-ghost btn-block">Chọn gói này</a>
-        </div>
+      <div class="pm-note">
+        <div class="pm-note-head">Ghi chú</div>
+        <ul>
+          <li>Giá có thể điều chỉnh theo yêu cầu của khách.</li>
+          <li>Shop free phí đi lại bán kính dưới 5km.</li>
+          <li>Quý khách vui lòng đặt cọc để giữ lịch và huỷ lịch shop không hoàn lại cọc nha.</li>
+        </ul>
+      </div>
+
+      <div class="pm-cta">
+        <a href="#datlich" class="btn btn-primary">Đặt lịch ngay</a>
+        <a href="tel:0969445318" class="btn btn-ghost">Gọi tư vấn: 0969 445 318</a>
       </div>
     </div>
   </section>

@@ -1,5 +1,5 @@
 import multer from 'multer';
-import { randomBytes } from 'crypto';
+import { randomBytes, createHash } from 'crypto';
 import { existsSync, mkdirSync, unlinkSync, readFileSync, writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join, extname, basename } from 'path';
@@ -50,6 +50,95 @@ export const upload = multer({
 export function publicUrl(filename) {
   if (!filename) return null;
   return '/uploads/' + filename;
+}
+
+/* ===== Cloudinary CDN (tuỳ chọn, miễn phí 25GB, giữ nguyên ảnh gốc) ===== */
+
+function cloudinaryConfig() {
+  const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || '').trim();
+  const apiKey = (process.env.CLOUDINARY_API_KEY || '').trim();
+  const apiSecret = (process.env.CLOUDINARY_API_SECRET || '').trim();
+  const folder = (process.env.CLOUDINARY_FOLDER || 'buithuong-makeup').trim();
+  return { cloudName, apiKey, apiSecret, folder };
+}
+
+export function isCloudinaryEnabled() {
+  const c = cloudinaryConfig();
+  return Boolean(c.cloudName && c.apiKey && c.apiSecret);
+}
+
+function signCloudinary(params, apiSecret) {
+  const sorted = Object.keys(params)
+    .filter((k) => params[k] !== undefined && params[k] !== '')
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join('&');
+  return createHash('sha1').update(sorted + apiSecret).digest('hex');
+}
+
+/**
+ * Đẩy ảnh gốc lên Cloudinary và trả về URL CDN (https://res.cloudinary.com/...)
+ */
+export async function uploadToCloudinary(filePath, filename, mimeType) {
+  const { cloudName, apiKey, apiSecret, folder } = cloudinaryConfig();
+  if (!cloudName || !apiKey || !apiSecret) return null;
+
+  const buf = readFileSync(filePath);
+  const timestamp = Math.floor(Date.now() / 1000);
+  const publicId = basename(filename, extname(filename));
+  const paramsToSign = { folder, public_id: publicId, timestamp };
+  const signature = signCloudinary(paramsToSign, apiSecret);
+
+  const form = new FormData();
+  form.append('file', new Blob([buf], { type: mimeType || 'image/jpeg' }), filename);
+  form.append('api_key', apiKey);
+  form.append('timestamp', String(timestamp));
+  form.append('folder', folder);
+  form.append('public_id', publicId);
+  form.append('signature', signature);
+
+  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`;
+  const res = await fetch(endpoint, { method: 'POST', body: form });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.secure_url) {
+    throw new Error(json?.error?.message || `Cloudinary trả lỗi ${res.status}`);
+  }
+
+  // Xoá bản tạm trên đĩa sau khi đã lên Cloudinary thành công
+  try { unlinkSync(filePath); } catch {}
+  logger.info({ filename, url: json.secure_url, bytes: json.bytes }, '[Cloudinary] Đã tải ảnh lên CDN');
+  return json.secure_url;
+}
+
+/**
+ * Xoá ảnh trên Cloudinary nếu URL thuộc tài khoản Cloudinary đang cấu hình
+ */
+export async function deleteFromCloudinary(url) {
+  const { cloudName, apiKey, apiSecret } = cloudinaryConfig();
+  if (!cloudName || !apiKey || !apiSecret || !url) return false;
+  if (!String(url).includes(`res.cloudinary.com/${cloudName}/`)) return false;
+
+  // Trích xuất public_id từ URL: .../image/upload/(v12345/)?<public_id>.<ext>
+  const m = String(url).match(/\/image\/upload\/(?:v\d+\/)?(.+?)(?:\.[a-zA-Z0-9]+)?(?:\?.*)?$/);
+  if (!m || !m[1]) return false;
+
+  const publicId = decodeURIComponent(m[1]);
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = signCloudinary({ public_id: publicId, timestamp }, apiSecret);
+
+  const form = new FormData();
+  form.append('public_id', publicId);
+  form.append('api_key', apiKey);
+  form.append('timestamp', String(timestamp));
+  form.append('signature', signature);
+
+  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`;
+  const res = await fetch(endpoint, { method: 'POST', body: form });
+  if (res.ok) {
+    logger.info({ publicId }, '[Cloudinary] Đã xoá ảnh trên CDN');
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -142,7 +231,13 @@ export async function deleteUploadFromCloud(filename) {
 export function removeUpload(urlOrName) {
   if (!urlOrName) return false;
 
-  let name = String(urlOrName);
+  const raw = String(urlOrName);
+  if (/^https?:\/\//i.test(raw)) {
+    deleteFromCloudinary(raw).catch(() => {});
+    return true;
+  }
+
+  let name = raw;
   if (name.startsWith('/uploads/')) name = name.slice('/uploads/'.length);
 
   name = basename(name);
@@ -169,5 +264,6 @@ export function uploadsStatus() {
     dir: UPLOADS_DIR,
     maxMb: MAX_UPLOAD_MB,
     accepted: Object.keys(ALLOWED),
+    cloudinary: isCloudinaryEnabled(),
   };
 }

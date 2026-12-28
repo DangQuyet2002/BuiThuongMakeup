@@ -3,7 +3,18 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { fileURLToPath } from 'url';
 import { basename, dirname, join } from 'path';
-import { existsSync, writeFileSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
+
+// Tự nạp biến môi trường từ file .env (nếu có) — không ghi đè biến đã đặt sẵn trên hệ thống
+const __serverDir = dirname(fileURLToPath(import.meta.url));
+for (const envPath of [join(__serverDir, '.env'), join(__serverDir, '..', '.env')]) {
+  if (!existsSync(envPath)) continue;
+  for (const line of readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (!m || process.env[m[1]] !== undefined) continue;
+    process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+}
 
 import { initSchema } from './db/database.js';
 import { pullFromSupabase, pushAllToSupabase } from './db/supabase-sync.js';
@@ -95,6 +106,14 @@ function noCacheHtml(res, path) {
   }
 }
 
+if (existsSync(join(publicDir, 'portfolio.html'))) {
+  app.get('/portfolio', (req, res) => {
+    const file = join(publicDir, 'portfolio.html');
+    noCacheHtml(res, 'portfolio.html');
+    return res.sendFile(file);
+  });
+}
+
 if (existsSync(join(publicDir, 'index.html'))) {
   app.use(express.static(publicDir, { index: 'index.html', setHeaders: noCacheHtml }));
 }
@@ -128,6 +147,7 @@ const server = app.listen(PORT, async () => {
   console.log('  Bùi Thương Makeup API đang chạy');
   console.log(`  → http://localhost:${PORT}`);
   console.log(`  → Trang chủ   : http://localhost:${PORT}/`);
+  console.log(`  → Portfolio   : http://localhost:${PORT}/portfolio`);
   console.log(`  → Quản trị    : http://localhost:${PORT}/admin.html`);
   console.log(`  → Kiểm tra    : http://localhost:${PORT}/api/health`);
   console.log('');

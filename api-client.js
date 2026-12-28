@@ -65,12 +65,13 @@ export const MocAPI = {
   async getCatalog() {
     // Lấy danh mục, thư viện ảnh và nội dung trang chủ song song.
     // Hai phần sau lỗi cũng không làm hỏng cả trang.
-    const [cat, gal, cfg] = await Promise.all([
+    const [cat, gal, cfg, rev] = await Promise.all([
       request('/services'),
       request('/gallery').catch(() => ({ data: [] })),
       request('/settings').catch(() => ({ data: {} })),
+      request('/reviews').catch(() => ({ data: [] })),
     ]);
-    return { ...cat.data, gallery: gal?.data || [], settings: cfg?.data || {} };
+    return { ...cat.data, gallery: gal?.data || [], settings: cfg?.data || {}, reviews: rev?.data || [] };
   },
 
   async getSettings() {
@@ -81,6 +82,18 @@ export const MocAPI = {
   async getGallery() {
     const r = await request('/gallery');
     return r.data;
+  },
+
+  async getReviews() {
+    const r = await request('/reviews');
+    return r.data;
+  },
+
+  async submitReview(payload) {
+    return request('/reviews', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 
   async getSlots(date, artistId) {

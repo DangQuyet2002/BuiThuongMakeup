@@ -150,6 +150,14 @@ export function reorderGallery(ids) {
   return { ok: true, count: ids.length };
 }
 
+export function renameGalleryCategory(from, to) {
+  const oldName = text(from, 60);
+  const newName = text(to, 60);
+  if (!oldName || !newName) return { ok: false, error: 'Tên danh mục không được để trống' };
+  const info = db.prepare('UPDATE gallery SET category = ? WHERE category = ?').run(newName, oldName);
+  return { ok: true, updated: info.changes };
+}
+
 export function galleryStats() {
   const total = db.prepare('SELECT COUNT(*) c FROM gallery').get().c;
   const active = db.prepare('SELECT COUNT(*) c FROM gallery WHERE active = 1').get().c;

@@ -204,6 +204,20 @@ export function initSchema() {
 
     CREATE INDEX IF NOT EXISTS idx_faqs_sort ON faqs(sort_order);
     CREATE INDEX IF NOT EXISTS idx_faqs_active ON faqs(active);
+
+    -- Đánh giá / bình luận của khách hàng (chỉ hiện khi admin duyệt: status = 'approved')
+    CREATE TABLE IF NOT EXISTS reviews (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      author     TEXT    NOT NULL,
+      service    TEXT,
+      rating     INTEGER NOT NULL DEFAULT 5,
+      content    TEXT    NOT NULL,
+      status     TEXT    NOT NULL DEFAULT 'pending',
+      created_at TEXT    NOT NULL DEFAULT (datetime('now','localtime'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_reviews_status ON reviews(status);
+    CREATE INDEX IF NOT EXISTS idx_reviews_created ON reviews(created_at);
   `);
 
   // ---- migration: bổ sung cột cho nội dung hiển thị trên landing page ----
@@ -327,7 +341,7 @@ export function ensureInitialData() {
       defaultAddons.forEach((a, i) => insAdd.run({ ...a, sort_order: i + 1 }));
 
       const insCombo = db.prepare(`
-        INSERT INTO combos (name,slug,description,old_price,price,featured,tag,features,sort_order)
+        INSERT OR IGNORE INTO combos (name,slug,description,old_price,price,featured,tag,features,sort_order)
         VALUES (@name,@slug,@description,@old_price,@price,@featured,@tag,@features,@sort_order)
       `);
       defaultCombos.forEach((c, i) => insCombo.run({ ...c, features: JSON.stringify(c.features || []), sort_order: i + 1 }));

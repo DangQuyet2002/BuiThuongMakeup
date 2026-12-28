@@ -10,6 +10,7 @@ import { notifyBookingCreated } from '../src/notifications.js';
 import * as catalog from '../src/catalog.js';
 import { listGallery } from '../src/gallery.js';
 import { getSettings } from '../src/settings.js';
+import * as reviews from '../src/reviews.js';
 import { triggerSyncToSupabase } from '../db/supabase-sync.js';
 import { notifyOwnerBookingCreated } from '../src/telegram.js';
 
@@ -34,6 +35,13 @@ const readLimiter = rateLimit({
   max: 120,
   name: 'read',
   message: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.',
+});
+
+const reviewLimiter = rateLimit({
+  windowMs: 5 * 60_000,
+  max: 5,
+  name: 'review',
+  message: 'Bạn vừa gửi đánh giá gần đây. Vui lòng chờ vài phút rồi thử lại.',
 });
 
 router.get('/services', readLimiter, (req, res) => {
@@ -72,6 +80,22 @@ router.get('/gallery', readLimiter, (req, res) => {
 // Nội dung trang chủ do quản trị viên chỉnh (ảnh đầu trang, thống kê, thông tin liên hệ).
 router.get('/settings', readLimiter, (req, res) => {
   res.json({ ok: true, data: getSettings() });
+});
+
+// Đánh giá đã được quản trị viên duyệt
+router.get('/reviews', readLimiter, (req, res) => {
+  res.json({ ok: true, data: reviews.listApprovedReviews() });
+});
+
+// Khách hàng gửi đánh giá mới (mặc định ở trạng thái chờ duyệt)
+router.post('/reviews', reviewLimiter, (req, res) => {
+  const r = reviews.createReview(req.body || {});
+  if (!r.ok) return res.status(400).json({ ok: false, error: r.error });
+  res.status(201).json({
+    ok: true,
+    data: r.data,
+    message: 'Cảm ơn bạn đã gửi đánh giá! Bình luận sẽ hiển thị sau khi quản trị viên duyệt.',
+  });
 });
 
 router.get('/slots', readLimiter, (req, res) => {

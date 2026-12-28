@@ -22,7 +22,8 @@ import { hashPassword, generatePassword, verifyPassword } from '../src/auth.js';
 import * as catalog from '../src/catalog.js';
 import * as gallery from '../src/gallery.js';
 import * as settings from '../src/settings.js';
-import { upload, publicUrl, uploadsStatus, MAX_UPLOAD_MB, saveUploadToCloud } from '../src/uploads.js';
+import * as reviews from '../src/reviews.js';
+import { upload, publicUrl, uploadsStatus, MAX_UPLOAD_MB, saveUploadToCloud, isCloudinaryEnabled, uploadToCloudinary } from '../src/uploads.js';
 import { db } from '../db/database.js';
 import { logger } from '../src/logger.js';
 
@@ -408,23 +409,37 @@ router.get('/uploads/status', requireRole('read'), (req, res) => {
   res.json({ ok: true, data: uploadsStatus() });
 });
 
-router.post('/uploads', requireRole('write'), auditAction('tai_anh_len'), handleUpload, (req, res) => {
+router.post('/uploads', requireRole('write'), auditAction('tai_anh_len'), handleUpload, async (req, res) => {
   const files = req.files || [];
   if (!files.length) {
     return res.status(400).json({ ok: false, error: 'Chưa chọn ảnh nào' });
   }
 
-  // Tự động đẩy lên Supabase Cloud để lưu trữ vĩnh viễn
-  for (const f of files) {
-    saveUploadToCloud(f.filename, f.path, f.mimetype).catch(() => {});
-  }
+  const useCloud = isCloudinaryEnabled();
+  const data = [];
 
-  const data = files.map((f) => ({
-    filename: f.filename,
-    url: publicUrl(f.filename),
-    size: f.size,
-    type: f.mimetype,
-  }));
+  for (const f of files) {
+    let url = publicUrl(f.filename);
+    if (useCloud) {
+      try {
+        const cdnUrl = await uploadToCloudinary(f.path, f.filename, f.mimetype);
+        if (cdnUrl) url = cdnUrl;
+      } catch (err) {
+        logger.warn({ error: err.message, filename: f.filename }, '[Cloudinary] Tải lên thất bại, dùng lưu trữ dự phòng');
+        saveUploadToCloud(f.filename, f.path, f.mimetype).catch(() => {});
+      }
+    } else {
+      // Tự động đẩy lên Supabase Cloud để lưu trữ vĩnh viễn
+      saveUploadToCloud(f.filename, f.path, f.mimetype).catch(() => {});
+    }
+
+    data.push({
+      filename: f.filename,
+      url,
+      size: f.size,
+      type: f.mimetype,
+    });
+  }
 
   logger.info({ by: req.user.username, count: data.length }, 'tải ảnh lên');
 
@@ -568,6 +583,34 @@ router.get('/gallery', requireRole('read'), (req, res) => {
     ok: true,
     data: gallery.listGallery({ includeInactive: true, includeIncomplete: true }),
     stats: gallery.galleryStats(),
+    categories: settings.readGalleryCategories(),
+  });
+});
+
+router.post('/gallery/categories/rename', requireRole('write'), auditAction('doi_ten_danh_muc_anh'), (req, res) => {
+  const from = String(req.body?.from || '').trim().slice(0, 60);
+  const to = String(req.body?.to || '').trim().slice(0, 60);
+  if (!from || !to) return res.status(400).json({ ok: false, error: 'Vui lòng nhập tên danh mục hợp lệ' });
+
+  const cur = settings.readGalleryCategories();
+  const next = [];
+  for (const c of cur) {
+    const val = c === from ? to : c;
+    if (val && !next.includes(val)) next.push(val);
+  }
+  if (!next.includes(to)) next.push(to);
+
+  const r = gallery.renameGalleryCategory(from, to);
+  if (!r.ok) return res.status(400).json({ ok: false, error: r.error });
+
+  const sr = settings.updateSettings({ galleryCategories: next });
+  res.json({
+    ok: true,
+    categories: sr.data.galleryCategories,
+    updatedPhotos: r.updated,
+    message: r.updated
+      ? `Đã đổi tên danh mục và cập nhật ${r.updated} ảnh`
+      : 'Đã đổi tên danh mục',
   });
 });
 
@@ -602,6 +645,35 @@ router.delete('/gallery/:id', requireRole('write'), auditAction('xoa_anh'), (req
   const r = gallery.deleteGalleryItem(Number(req.params.id));
   if (!r.ok) return res.status(400).json({ ok: false, error: r.error });
   res.json({ ok: true, message: 'Đã xoá ảnh' });
+});
+
+/* ===== quản lý đánh giá / bình luận khách hàng ===== */
+
+router.get('/reviews', requireRole('read'), (req, res) => {
+  const status = req.query.status ? String(req.query.status) : '';
+  res.json({
+    ok: true,
+    data: reviews.listAdminReviews({ status }),
+    stats: reviews.reviewStats(),
+  });
+});
+
+router.patch('/reviews/:id/status', requireRole('write'), auditAction('duyet_danh_gia'), (req, res) => {
+  const status = String(req.body?.status || '').trim();
+  const r = reviews.setReviewStatus(Number(req.params.id), status);
+  if (!r.ok) return res.status(400).json({ ok: false, error: r.error });
+  const msg = status === 'approved'
+    ? 'Đã duyệt hiển thị bình luận'
+    : status === 'hidden'
+      ? 'Đã ẩn bình luận'
+      : 'Đã chuyển về chờ duyệt';
+  res.json({ ok: true, data: r.data, message: msg });
+});
+
+router.delete('/reviews/:id', requireRole('write'), auditAction('xoa_danh_gia'), (req, res) => {
+  const r = reviews.deleteReview(Number(req.params.id));
+  if (!r.ok) return res.status(404).json({ ok: false, error: r.error });
+  res.json({ ok: true, message: 'Đã xoá bình luận' });
 });
 
 /* ===== nội dung trang chủ (ảnh đầu trang) ===== */
@@ -645,6 +717,10 @@ function settingsMessage(r) {
   const hasBank = r.changed.some((c) => ['bankId', 'bankAccount', 'bankAccountName', 'depositType', 'depositValue', 'zaloPhone'].includes(c));
   if (hasBank && !r.changed.includes('heroImages')) {
     return 'Đã lưu cấu hình thanh toán & tiền cọc';
+  }
+
+  if (r.changed.length === 1 && r.changed[0] === 'galleryCategories') {
+    return 'Đã lưu danh mục tác phẩm';
   }
 
   const onlyToggle = r.changed.every((c) => c !== 'heroImages');

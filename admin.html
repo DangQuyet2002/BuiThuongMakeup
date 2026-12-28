@@ -783,6 +783,108 @@
       opacity: 0.55;
     }
 
+    /* ---------- gallery categories config ---------- */
+    .gal-cats-panel {
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+
+    .gal-cats-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .gal-cats-head h4 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-900);
+    }
+
+    .gal-cats-head small {
+      font-size: 12px;
+      color: var(--gray-400);
+    }
+
+    .gal-cats-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .gal-cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px 6px 12px;
+      border-radius: 999px;
+      background: var(--pink-50);
+      border: 1px solid var(--pink-100);
+      color: var(--pink-900);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .gal-cat-chip .cnt {
+      font-size: 11px;
+      color: var(--pink-600);
+      background: #fff;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .gal-cat-chip button {
+      border: 0;
+      background: transparent;
+      color: var(--pink-800);
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .gal-cat-chip button:hover:not(:disabled) {
+      background: var(--pink-100);
+    }
+
+    .gal-cat-chip button:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .gal-cat-chip button.del:hover {
+      background: #FEE2E2;
+      color: #B91C1C;
+    }
+
+    .gal-cat-add {
+      display: flex;
+      gap: 8px;
+      max-width: 420px;
+    }
+
+    .gal-cat-add input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .gal-cat-add input:focus {
+      outline: none;
+      border-color: var(--pink-400);
+    }
+
     .gcard.off .pic {
       filter: grayscale(1);
     }
@@ -2687,6 +2789,7 @@
         <button class="tab" data-tab="calendar">📅 Lịch iOS</button>
         <button class="tab" data-tab="catalog">Dịch vụ &amp; giá</button>
         <button class="tab" data-tab="gallery">Thư viện ảnh</button>
+        <button class="tab" data-tab="reviews" id="tabReviewsBtn">Đánh giá</button>
         <button class="tab" data-tab="home">Trang chủ</button>
         <button class="tab" data-tab="bank">Thanh toán &amp; Cọc</button>
         <button class="tab" data-tab="notifications">Lịch sử thông báo</button>
@@ -2798,9 +2901,42 @@
           <span style="flex:1"></span>
           <small id="galleryHint" style="font-size:12px;color:var(--gray-400)"></small>
         </div>
+        <div class="panel gal-cats-panel" id="galleryCatsPanel">
+          <div class="gal-cats-head">
+            <div>
+              <h4>Danh mục — Khách thật · Tác phẩm thật</h4>
+              <small>Cấp 1 (ngoài trang): hiện từng thẻ Danh mục (ảnh bìa tự lấy ảnh đầu tiên) · Cấp 2 (nhấn Xem chi tiết): hiện toàn bộ ảnh trong danh mục đó</small>
+            </div>
+          </div>
+          <div class="gal-cats-list" id="galleryCatsList"></div>
+          <div class="gal-cat-add" id="galleryCatAddRow">
+            <input type="text" id="newGalleryCatInput" maxlength="60" placeholder="Nhập tên danh mục mới (VD: Cô dâu, Kỷ yếu...)">
+            <button type="button" id="addGalleryCatBtn">+ Thêm danh mục</button>
+          </div>
+        </div>
         <div class="panel">
           <div id="galleryList">
             <div class="loading">Đang tải thư viện ảnh...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- --- reviews (đánh giá khách hàng) --- -->
+      <div id="tabReviews" hidden>
+        <div class="bar">
+          <select id="reviewsStatusFilter" aria-label="Lọc trạng thái bình luận">
+            <option value="">Tất cả trạng thái</option>
+            <option value="pending">Chờ duyệt</option>
+            <option value="approved">Đã duyệt (đang hiện)</option>
+            <option value="hidden">Đã ẩn</option>
+          </select>
+          <button class="ghost" id="reviewsReload">Tải lại</button>
+          <span style="flex:1"></span>
+          <small id="reviewsHint" style="font-size:12px;color:var(--gray-400)"></small>
+        </div>
+        <div class="panel">
+          <div id="reviewsList">
+            <div class="loading">Đang tải đánh giá...</div>
           </div>
         </div>
       </div>
@@ -3110,10 +3246,10 @@
       <h3>Cắt &amp; Định hình ảnh</h3>
       <p class="sub">Kéo di chuyển hoặc co giãn các góc để chọn vùng ảnh hiển thị đẹp nhất</p>
       <div class="crop-ratios" id="cropRatios">
-        <button type="button" class="crop-btn on" data-ratio="16:10">✨ Chuẩn So sánh (16:10)</button>
+        <button type="button" class="crop-btn on" data-ratio="3:4">✨ Chuẩn Thư viện (3:4)</button>
         <button type="button" class="crop-btn" data-ratio="4:5">✨ Chuẩn Đầu trang Hero (4:5)</button>
-        <button type="button" class="crop-btn" data-ratio="3:4">✨ Chuẩn Thư viện (3:4)</button>
         <button type="button" class="crop-btn" data-ratio="1:1">Vuông (1:1)</button>
+        <button type="button" class="crop-btn" data-ratio="16:10">Ngang (16:10)</button>
         <button type="button" class="crop-btn" data-ratio="free">Tự do</button>
       </div>
       <div class="crop-container" id="cropContainer">
@@ -3234,7 +3370,7 @@
     let ME = null;          // { id, username, displayName, role, permissions }
     let cache = [];         // danh sách đơn đang hiển thị
     let pendingPw = '';     // mật khẩu vừa sinh, để copy
-    let CAT = { services: [], addons: [], combos: [], artists: [], faqs: [], gallery: [], galleryStats: null };
+    let CAT = { services: [], addons: [], combos: [], artists: [], faqs: [], gallery: [], galleryStats: null, galleryCategories: [] };
 
     /* ================= helpers ================= */
 
@@ -3548,6 +3684,7 @@
         $('tabCalendar').hidden = currentTab !== 'calendar';
         $('tabCatalog').hidden = currentTab !== 'catalog';
         $('tabGallery').hidden = currentTab !== 'gallery';
+        $('tabReviews').hidden = currentTab !== 'reviews';
         $('tabHome').hidden = currentTab !== 'home';
         $('tabBank').hidden = currentTab !== 'bank';
         $('tabNotifications').hidden = currentTab !== 'notifications';
@@ -3557,6 +3694,7 @@
         if (currentTab === 'calendar') loadCalendar();
         if (currentTab === 'catalog') loadCatalog(true);
         if (currentTab === 'gallery') loadGallery(true);
+        if (currentTab === 'reviews') loadReviews(true);
         if (currentTab === 'home') loadHome();
         if (currentTab === 'bank') loadBankSettings();
         if (currentTab === 'notifications') loadNotifications();
@@ -4961,11 +5099,109 @@
         const r = await adminFetch('/admin/gallery');
         CAT.gallery = r.data;
         CAT.galleryStats = r.stats;
+        CAT.galleryCategories = Array.isArray(r.categories) ? r.categories : [];
+        renderGalleryCategories();
         renderGallery();
       } catch (e) {
         if (e.status === 401 || e.status === 403) return;
         $('galleryList').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
       }
+    }
+
+    async function saveGalleryCategories(next) {
+      try {
+        const r = await adminFetch('/admin/settings', {
+          method: 'PATCH',
+          body: JSON.stringify({ galleryCategories: next }),
+        });
+        CAT.galleryCategories = Array.isArray(r.data?.galleryCategories) ? r.data.galleryCategories : next;
+        renderGalleryCategories();
+        toast(r.message || 'Đã lưu danh mục tác phẩm');
+      } catch (e) {
+        if (e.status !== 401 && e.status !== 403) toast(e.message, true);
+      }
+    }
+
+    function renderGalleryCategories() {
+      const box = $('galleryCatsList');
+      const addRow = $('galleryCatAddRow');
+      if (!box) return;
+
+      const write = can('write');
+      if (addRow) addRow.style.display = write ? 'flex' : 'none';
+
+      const cats = CAT.galleryCategories || [];
+      const counts = {};
+      (CAT.gallery || []).forEach((g) => {
+        const c = (g.category || '').trim();
+        if (c) counts[c] = (counts[c] || 0) + 1;
+      });
+
+      if (!cats.length) {
+        box.innerHTML = '<small style="color:var(--gray-400)">Chưa có danh mục nào. Thêm danh mục bên dưới để phân loại ảnh.</small>';
+        return;
+      }
+
+      box.innerHTML = cats.map((c, idx) => `
+        <span class="gal-cat-chip">
+          <span>${esc(c)}</span>
+          <span class="cnt" title="Số ảnh trong danh mục">${counts[c] || 0}</span>
+          ${write ? `
+            <button type="button" data-cat-move="-1" data-idx="${idx}" title="Di chuyển sang trái" ${idx === 0 ? 'disabled' : ''}>←</button>
+            <button type="button" data-cat-move="1" data-idx="${idx}" title="Di chuyển sang phải" ${idx === cats.length - 1 ? 'disabled' : ''}>→</button>
+            <button type="button" data-cat-rename="${idx}" title="Đổi tên danh mục">✎</button>
+            <button type="button" class="del" data-cat-del="${idx}" title="Xoá danh mục">×</button>
+          ` : ''}
+        </span>
+      `).join('');
+
+      if (!write) return;
+
+      box.querySelectorAll('[data-cat-move]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.idx);
+          const dir = Number(btn.dataset.catMove);
+          const j = i + dir;
+          if (j < 0 || j >= cats.length) return;
+          const next = cats.slice();
+          [next[i], next[j]] = [next[j], next[i]];
+          saveGalleryCategories(next);
+        });
+      });
+
+      box.querySelectorAll('[data-cat-rename]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const oldName = cats[Number(btn.dataset.catRename)];
+          const raw = prompt('Nhập tên mới cho danh mục:', oldName);
+          if (raw === null) return;
+          const newName = raw.trim().slice(0, 60);
+          if (!newName || newName === oldName) return;
+          try {
+            const r = await adminFetch('/admin/gallery/categories/rename', {
+              method: 'POST',
+              body: JSON.stringify({ from: oldName, to: newName }),
+            });
+            toast(r.message || 'Đã đổi tên danh mục');
+            await loadGallery();
+          } catch (e) {
+            if (e.status !== 401 && e.status !== 403) toast(e.message, true);
+          }
+        });
+      });
+
+      box.querySelectorAll('[data-cat-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.catDel);
+          const name = cats[idx];
+          const used = counts[name] || 0;
+          const msg = used
+            ? `Danh mục "${name}" đang có ${used} ảnh. Xoá khỏi danh sách cấu hình? (Ảnh không bị xoá)`
+            : `Xoá danh mục "${name}"?`;
+          if (!confirm(msg)) return;
+          const next = cats.filter((_, i) => i !== idx);
+          saveGalleryCategories(next);
+        });
+      });
     }
 
     function renderGallery() {
@@ -4978,10 +5214,8 @@
 
       if (!rows.length) {
         $('galleryList').innerHTML = `<div class="empty">
-      Chưa có ảnh so sánh nào.<br><br>
-      Trang chủ đang dùng hình minh hoạ có sẵn. Mỗi ảnh bạn thêm cần <b>một ảnh trước</b> và <b>một ảnh sau</b> —
-      ảnh sau hiện ở lưới, bấm vào mới xem được so sánh trước/sau.<br><br>
-      Bấm <b>"+ Thêm ảnh"</b> để bắt đầu.
+      Chưa có ảnh nào trong thư viện.<br><br>
+      Trang web đang dùng hình minh hoạ có sẵn. Bấm <b>"+ Thêm ảnh"</b> để tải ảnh tác phẩm lên thư viện.
     </div>`;
         return;
       }
@@ -4991,13 +5225,12 @@
       $('galleryList').innerHTML = `
   <div class="gal-admin">
     ${rows.map((g) => {
-        // Thư viện chỉ có ảnh so sánh trước/sau. Thẻ ngoài hiện ảnh SAU.
         const src = resolveImg(g.after_image || g.before_image || g.image_path);
-        const missing = !g.before_image && !g.after_image;
+        const missing = !src;
         return `
       <div class="gcard${g.active ? '' : ' off'}">
         ${src
-            ? `<div class="pic-wrap"><img class="pic" src="${esc(src)}" alt="${esc(g.alt_text || g.title)}" loading="lazy"><span class="badge">Sau</span></div>`
+            ? `<div class="pic-wrap"><img class="pic" src="${esc(src)}" alt="${esc(g.alt_text || g.title)}" loading="lazy"></div>`
             : '<div class="pic" style="display:flex;align-items:center;justify-content:center;color:#888780;font-size:12px">Không có ảnh</div>'}
         <div class="body">
           <b>${esc(g.title)}</b>
@@ -5054,25 +5287,18 @@
     }
 
     function photoFieldsHtml(item) {
-      const before = item?.before_image;
-      const after = item?.after_image;
+      const currentImg = item?.after_image || item?.before_image || item?.image_path;
 
-      const cur = (src, label) => src
-        ? `<div class="cur-img"><img src="${esc(resolveImg(src))}" alt=""><small>${esc(label)} hiện tại</small></div>`
+      const cur = (src) => src
+        ? `<div class="cur-img"><img src="${esc(resolveImg(src))}" alt=""><small>Ảnh hiện tại</small></div>`
         : '';
 
       return `
     <div class="field">
-      <label for="p_before">Ảnh TRƯỚC <span class="hint-inline">— lúc chưa trang điểm (hoặc ảnh 1)</span></label>
-      ${cur(before, 'Ảnh trước')}
-      <div class="drop" id="dropBefore"><b>Bấm để chọn ảnh trước</b><small>JPG, PNG, WEBP hoặc GIF · tối đa 5MB</small></div>
-      <input type="file" id="p_before" accept="image/*" hidden>
-    </div>
-    <div class="field">
-      <label for="p_after">Ảnh SAU <span class="hint-inline">— ảnh hiện ở lưới thư viện (hoặc ảnh 2)</span></label>
-      ${cur(after, 'Ảnh sau')}
-      <div class="drop" id="dropAfter"><b>Bấm để chọn ảnh sau</b><small>JPG, PNG, WEBP hoặc GIF · tối đa 5MB</small></div>
-      <input type="file" id="p_after" accept="image/*" hidden>
+      <label for="p_photo">Ảnh tác phẩm</label>
+      ${cur(currentImg)}
+      <div class="drop" id="dropPhoto"><b>Bấm để chọn ảnh</b><small>JPG, PNG, WEBP hoặc GIF · tối đa 5MB</small></div>
+      <input type="file" id="p_photo" accept="image/*" hidden>
     </div>
     <div class="field">
       <label for="p_title">Tiêu đề</label>
@@ -5080,24 +5306,30 @@
     </div>
     <div class="field">
       <label for="p_cat">Danh mục</label>
-      <input type="text" id="p_cat" value="${esc(item?.category || '')}" placeholder="Ví dụ: Cô dâu" list="catList">
-      ${catListHtml()}
+      <select id="p_cat">
+        ${catOptionsHtml(item?.category || '')}
+      </select>
     </div>`;
     }
 
-    function catListHtml() {
-      const cats = [...new Set((CAT.gallery || []).map((g) => g.category).filter(Boolean))];
-      if (!cats.length) return '';
-      return `<datalist id="catList">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>`;
+    function catOptionsHtml(selected) {
+      const sel = (selected || '').trim();
+      const configured = (CAT.galleryCategories || []).slice();
+      if (sel && !configured.includes(sel)) configured.push(sel);
+      const opts = ['<option value="">-- Chưa phân loại --</option>'];
+      configured.forEach((c) => {
+        opts.push(`<option value="${esc(c)}"${c === sel ? ' selected' : ''}>${esc(c)}</option>`);
+      });
+      return opts.join('');
     }
 
     function openPhotoModal(item) {
       editingPhotoId = item ? item.id : null;
 
-      $('photoTitle').textContent = item ? 'Sửa ảnh so sánh' : 'Thêm ảnh so sánh';
+      $('photoTitle').textContent = item ? 'Sửa ảnh' : 'Thêm ảnh';
       $('photoSub').textContent = item
-        ? 'Chỉ cần chọn ảnh bạn muốn thay đổi (ảnh nào không chọn sẽ giữ nguyên ảnh cũ).'
-        : 'Chọn ảnh trước và ảnh sau. Nếu chỉ chọn 1 ảnh, ảnh sẽ tự động dùng cho cả hai.';
+        ? 'Chọn ảnh mới nếu muốn thay đổi (không chọn sẽ giữ nguyên ảnh cũ).'
+        : 'Chọn ảnh tác phẩm để hiển thị trong thư viện.';
       formError('photoErr');
 
       $('photoForm').innerHTML = photoFieldsHtml(item);
@@ -5106,32 +5338,27 @@
     }
 
     // Ảnh đã tải lên trong phiên làm việc này
-    let uploaded = { file: null, before: null, after: null };
+    let uploaded = { file: null };
 
     function wirePhotoForm(item) {
-      uploaded = { file: null, before: null, after: null };
+      uploaded = { file: null };
 
-      const bind = (dropId, inputId, slot) => {
-        const drop = $(dropId);
-        const input = $(inputId);
-        if (!drop || !input) return;
+      const drop = $('dropPhoto');
+      const input = $('p_photo');
+      if (!drop || !input) return;
 
-        drop.addEventListener('click', () => input.click());
-        input.addEventListener('change', () => {
-          if (!input.files?.[0]) return;
-          const origFile = input.files[0];
-          input.value = '';
-          openCropper(origFile, '16:10', (croppedFile) => {
-            uploaded[slot] = croppedFile;
-            const url = URL.createObjectURL(croppedFile);
-            drop.innerHTML = `<img class="preview" src="${url}" alt=""><small style="display:block;margin-top:8px">${esc(croppedFile.name)} (Đã định hình 16:10)</small>`;
-            drop.style.padding = '12px';
-          });
+      drop.addEventListener('click', () => input.click());
+      input.addEventListener('change', () => {
+        if (!input.files?.[0]) return;
+        const origFile = input.files[0];
+        input.value = '';
+        openCropper(origFile, '3:4', (croppedFile) => {
+          uploaded.file = croppedFile;
+          const url = URL.createObjectURL(croppedFile);
+          drop.innerHTML = `<img class="preview" src="${url}" alt=""><small style="display:block;margin-top:8px">${esc(croppedFile.name)} (Đã định hình 3:4)</small>`;
+          drop.style.padding = '12px';
         });
-      };
-
-      bind('dropBefore', 'p_before', 'before');
-      bind('dropAfter', 'p_after', 'after');
+      });
     }
 
     async function uploadOne(file) {
@@ -5158,11 +5385,8 @@
 
       if (!title) return formError('photoErr', 'Vui lòng nhập tiêu đề ảnh');
 
-      // Khi thêm mới bắt buộc có ít nhất một ảnh
-      if (!editingPhotoId) {
-        if (!uploaded.before && !uploaded.after) {
-          return formError('photoErr', 'Vui lòng chọn ít nhất một ảnh');
-        }
+      if (!editingPhotoId && !uploaded.file) {
+        return formError('photoErr', 'Vui lòng chọn ảnh');
       }
 
       const btn = $('photoSave');
@@ -5172,19 +5396,11 @@
       try {
         const body = { title, category, kind: 'compare' };
 
-        const uploadTasks = [];
-        if (uploaded.before) uploadTasks.push(uploadOne(uploaded.before).then(url => { body.beforeImage = url; }));
-        if (uploaded.after) uploadTasks.push(uploadOne(uploaded.after).then(url => { body.afterImage = url; }));
-        
-        if (uploadTasks.length) {
+        if (uploaded.file) {
           btn.textContent = 'Đang tải ảnh lên...';
-          await Promise.all(uploadTasks);
-        }
-
-        // Chỉ khi THÊM MỚI mà chỉ chọn 1 ảnh thì mới tự động gán cho cả hai
-        if (!editingPhotoId) {
-          if (!body.beforeImage && body.afterImage) body.beforeImage = body.afterImage;
-          if (!body.afterImage && body.beforeImage) body.afterImage = body.beforeImage;
+          const url = await uploadOne(uploaded.file);
+          body.beforeImage = url;
+          body.afterImage = url;
         }
 
         const r = await adminFetch(
@@ -5231,6 +5447,138 @@
     $('photoSave').addEventListener('click', savePhoto);
 
     $('galleryReload').addEventListener('click', () => loadGallery(true));
+
+    /* ================= đánh giá / bình luận khách hàng ================= */
+
+    let REVIEWS = [];
+    let REVIEWS_STATS = { total: 0, pending: 0, approved: 0, hidden: 0 };
+
+    async function loadReviews(showSpinner) {
+      if (showSpinner && $('reviewsList')) {
+        $('reviewsList').innerHTML = '<div class="loading">Đang tải đánh giá...</div>';
+      }
+      try {
+        const st = $('reviewsStatusFilter')?.value || '';
+        const q = st ? `?status=${encodeURIComponent(st)}` : '';
+        const r = await adminFetch('/admin/reviews' + q);
+        REVIEWS = r.data || [];
+        REVIEWS_STATS = r.stats || { total: 0, pending: 0, approved: 0, hidden: 0 };
+        updateReviewsTabBadge();
+        renderReviewsAdmin();
+      } catch (e) {
+        if (e.status === 401 || e.status === 403) return;
+        if ($('reviewsList')) $('reviewsList').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+      }
+    }
+
+    function updateReviewsTabBadge() {
+      const btn = $('tabReviewsBtn');
+      if (!btn) return;
+      const p = REVIEWS_STATS.pending || 0;
+      btn.textContent = p > 0 ? `Đánh giá (${p} chờ duyệt)` : 'Đánh giá';
+    }
+
+    function renderReviewsAdmin() {
+      const box = $('reviewsList');
+      if (!box) return;
+      const s = REVIEWS_STATS;
+      if ($('reviewsHint')) {
+        $('reviewsHint').textContent = s.total
+          ? `${s.pending || 0} chờ duyệt · ${s.approved || 0} đang hiện · ${s.hidden || 0} đang ẩn`
+          : '';
+      }
+
+      if (!REVIEWS.length) {
+        box.innerHTML = `<div class="empty">Chưa có bình luận nào${$('reviewsStatusFilter')?.value ? ' ở trạng thái này' : ''}.<br><br>Khi khách gửi bình luận trên trang Portfolio, bình luận sẽ xuất hiện ở đây để bạn duyệt hiển thị.</div>`;
+        return;
+      }
+
+      const write = can('write');
+      const statusBadge = (st) => {
+        if (st === 'approved') return '<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:#ECFDF5;color:#065F46">Đang hiện</span>';
+        if (st === 'hidden') return '<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:#F3F4F6;color:#4B5563">Đã ẩn</span>';
+        return '<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:#FEF3C7;color:#92400E">Chờ duyệt</span>';
+      };
+
+      box.innerHTML = `<div style="display:grid;gap:12px;padding:18px 20px">
+        ${REVIEWS.map((r) => {
+          const stars = '★'.repeat(Math.max(1, Math.min(5, Number(r.rating) || 5)));
+          return `
+          <div style="border:1px solid var(--gray-200);border-radius:var(--radius-md);padding:14px 16px;background:${r.status === 'pending' ? '#FFFBEB' : '#fff'}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+              <div>
+                <b style="font-size:14px;color:var(--gray-900)">${esc(r.author)}</b>
+                ${r.service ? `<span style="font-size:12.5px;color:var(--gray-400);margin-left:6px">· ${esc(r.service)}</span>` : ''}
+                <span style="color:var(--pink-400);font-size:13px;margin-left:8px;letter-spacing:1px">${stars}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px">
+                ${statusBadge(r.status)}
+                <small style="font-size:11.5px;color:var(--gray-400)">${esc(r.created_at || '')}</small>
+              </div>
+            </div>
+            <p style="margin:0 0 12px;font-size:13.5px;color:var(--gray-600);line-height:1.55">"${esc(r.content)}"</p>
+            <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap">
+              ${write ? `
+                ${r.status !== 'approved' ? `<button class="ok" data-rev-status="approved" data-rev-id="${r.id}">✓ Duyệt hiện</button>` : `<button data-rev-status="hidden" data-rev-id="${r.id}">Ẩn bình luận</button>`}
+                <button class="no" data-rev-del="${r.id}">Xoá</button>
+              ` : '<span class="ro">Chỉ xem</span>'}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+
+      box.querySelectorAll('[data-rev-status]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          b.disabled = true;
+          try {
+            const res = await adminFetch(`/admin/reviews/${b.dataset.revId}/status`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: b.dataset.revStatus }),
+            });
+            toast(res.message || 'Đã cập nhật');
+            await loadReviews();
+          } catch (e) {
+            if (e.status !== 401 && e.status !== 403) toast(e.message, true);
+            b.disabled = false;
+          }
+        });
+      });
+
+      box.querySelectorAll('[data-rev-del]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          if (!confirm('Xoá vĩnh viễn bình luận này?')) return;
+          b.disabled = true;
+          try {
+            const res = await adminFetch(`/admin/reviews/${b.dataset.revDel}`, { method: 'DELETE' });
+            toast(res.message || 'Đã xoá bình luận');
+            await loadReviews();
+          } catch (e) {
+            if (e.status !== 401 && e.status !== 403) toast(e.message, true);
+            b.disabled = false;
+          }
+        });
+      });
+    }
+
+    $('reviewsReload')?.addEventListener('click', () => loadReviews(true));
+    $('reviewsStatusFilter')?.addEventListener('change', () => loadReviews(true));
+
+    function handleAddGalleryCat() {
+      const inp = $('newGalleryCatInput');
+      const name = (inp?.value || '').trim().slice(0, 60);
+      if (!name) return;
+      const cur = CAT.galleryCategories || [];
+      if (cur.some((c) => c.toLowerCase() === name.toLowerCase())) {
+        toast('Danh mục này đã tồn tại', true);
+        return;
+      }
+      inp.value = '';
+      saveGalleryCategories([...cur, name]);
+    }
+    $('addGalleryCatBtn')?.addEventListener('click', handleAddGalleryCat);
+    $('newGalleryCatInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); handleAddGalleryCat(); }
+    });
     /* ================= trang chủ (ảnh đầu trang) ================= */
 
     // Nhiều ảnh cùng lúc — trang chủ tự chuyển qua lại như trình chiếu.
@@ -5976,22 +6324,10 @@
 
               const rawW = Math.round(w * scaleX);
               const rawH = Math.round(h * scaleY);
-              const maxDim = 1600; // Tối đa 1600px cho độ sắc nét Retina hoàn hảo nhưng nhẹ gấp 10 lần
-              let targetW = rawW;
-              let targetH = rawH;
-              if (targetW > maxDim || targetH > maxDim) {
-                if (targetW > targetH) {
-                  targetH = Math.round((targetH * maxDim) / targetW);
-                  targetW = maxDim;
-                } else {
-                  targetW = Math.round((targetW * maxDim) / targetH);
-                  targetH = maxDim;
-                }
-              }
 
               const canvas = document.createElement('canvas');
-              canvas.width = Math.max(1, targetW);
-              canvas.height = Math.max(1, targetH);
+              canvas.width = Math.max(1, rawW);
+              canvas.height = Math.max(1, rawH);
               const ctx = canvas.getContext('2d');
               ctx.imageSmoothingEnabled = true;
               ctx.imageSmoothingQuality = 'high';
@@ -6002,19 +6338,21 @@
                 0, 0, canvas.width, canvas.height
               );
 
-              const mime = 'image/jpeg';
+              const origType = cropState.file.type;
+              const mime = origType === 'image/png' ? 'image/png' : (origType === 'image/webp' ? 'image/webp' : 'image/jpeg');
+              const ext = mime === 'image/png' ? '.png' : (mime === 'image/webp' ? '.webp' : '.jpg');
               canvas.toBlob((blob) => {
                 $('cropBackdrop').classList.remove('on');
                 btn.disabled = false;
                 btn.textContent = 'Cắt & Áp dụng';
                 if (blob) {
                   const baseName = (cropState.file.name || 'image').replace(/\.[^/.]+$/, '');
-                  const croppedFile = new File([blob], `${baseName}.jpg`, { type: mime });
+                  const croppedFile = new File([blob], `${baseName}${ext}`, { type: mime });
                   if (cropState.onDone) cropState.onDone(croppedFile);
                 } else {
                   if (cropState.onDone) cropState.onDone(cropState.file);
                 }
-              }, mime, 0.86);
+              }, mime, 0.96);
             } catch (err) {
               $('cropBackdrop').classList.remove('on');
               btn.disabled = false;

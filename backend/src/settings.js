@@ -32,6 +32,13 @@ export const FIELDS = {
 const LEGACY_HERO_KEY = 'hero_image'; // dữ liệu cũ: chỉ một ảnh
 
 export const MAX_HERO_IMAGES = 12;
+export const MAX_GALLERY_CATEGORIES = 30;
+export const DEFAULT_GALLERY_CATEGORIES = [
+  'Cô dâu',
+  'Dự tiệc',
+  'Kỉ yếu · Tốt nghiệp',
+  'Mẹ sui & Gia đình',
+];
 export const INTERVAL_MIN = 3;
 export const INTERVAL_MAX = 30;
 export const INTERVAL_DEFAULT = 6;
@@ -82,6 +89,26 @@ function parseList(raw) {
 
 function readList() {
   return parseList(readRaw(FIELDS.heroImages.key));
+}
+
+function parseGalleryCategories(raw) {
+  if (raw === null || raw === undefined) return [...DEFAULT_GALLERY_CATEGORIES];
+  try {
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [...DEFAULT_GALLERY_CATEGORIES];
+    const out = [];
+    for (const item of arr) {
+      const s = text(item, 60);
+      if (s && !out.includes(s)) out.push(s);
+    }
+    return out;
+  } catch {
+    return [...DEFAULT_GALLERY_CATEGORIES];
+  }
+}
+
+export function readGalleryCategories() {
+  return parseGalleryCategories(readRaw('gallery_categories'));
 }
 
 // Chuyển đổi một lần: dữ liệu cũ `hero_image` (một ảnh) -> `hero_images`.
@@ -136,6 +163,7 @@ export function getSettings() {
     heroCount: heroImages.length,
     heroAutoplay: heroImages.length > 1 ? readBool(FIELDS.heroAutoplay.key, true) : false,
     heroInterval: readInterval(),
+    galleryCategories: readGalleryCategories(),
     bankId: readRaw('bank_id') || 'MB',
     bankAccount: readRaw('bank_account') || '',
     bankAccountName: readRaw('bank_account_name') || '',
@@ -346,6 +374,27 @@ export function updateSettings(data) {
       const m = Math.max(1, Math.min(1440, Number(patch.reminderIntervalMinutes) || 15));
       writeRaw('reminder_interval_minutes', String(m));
       changed.push('reminderIntervalMinutes');
+    }
+
+    // ---- danh mục thư viện ảnh (Khách thật — tác phẩm thật) ----
+    if (patch.galleryCategories !== undefined) {
+      if (!Array.isArray(patch.galleryCategories)) {
+        const err = new Error('Danh sách danh mục không hợp lệ');
+        err.field = 'galleryCategories';
+        throw err;
+      }
+      const clean = [];
+      for (const item of patch.galleryCategories) {
+        const s = text(item, 60);
+        if (s && !clean.includes(s)) clean.push(s);
+      }
+      if (clean.length > MAX_GALLERY_CATEGORIES) {
+        const err = new Error(`Tối đa ${MAX_GALLERY_CATEGORIES} danh mục`);
+        err.field = 'galleryCategories';
+        throw err;
+      }
+      writeRaw('gallery_categories', JSON.stringify(clean));
+      changed.push('galleryCategories');
     }
 
     // Ảnh cũ không còn trong danh sách mới thì đánh dấu để dọn sau.
