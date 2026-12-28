@@ -387,6 +387,8 @@ export async function pushAllToSupabase() {
       }
 
       // 8. BOOKINGS
+      await client.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS location_type TEXT DEFAULT 'studio'");
+      await client.query("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS address TEXT");
       const bookings = db.prepare('SELECT * FROM bookings').all();
       for (const b of bookings) {
         await client.query(`
