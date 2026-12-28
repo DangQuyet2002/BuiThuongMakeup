@@ -8,9 +8,8 @@
   "scripts": {
     "start": "node backend/server.js",
     "dev": "node --watch backend/server.js",
-    "build": "cd backend && npm install",
-    "postinstall": "cd backend && npm install",
-    "test": "cd backend && npm test"
+    "build": "npm install",
+    "test": "node backend/test-e2e.js"
   },
   "dependencies": {
     "better-sqlite3": "^11.7.0",
