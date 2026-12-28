@@ -106,27 +106,27 @@ function noCacheHtml(res, path) {
   }
 }
 
-if (existsSync(join(publicDir, 'portfolio.html'))) {
-  app.get('/portfolio', (req, res) => {
-    const file = join(publicDir, 'portfolio.html');
-    noCacheHtml(res, 'portfolio.html');
-    return res.sendFile(file);
-  });
-}
+const mainPage = 'portfolio.html';
 
-if (existsSync(join(publicDir, 'index.html'))) {
-  app.use(express.static(publicDir, { index: 'index.html', setHeaders: noCacheHtml }));
-}
+app.get('/portfolio', (req, res) => {
+  return res.redirect(302, '/');
+});
+
+app.get('/index.html', (req, res) => {
+  return res.redirect(302, '/');
+});
+
+app.use(express.static(publicDir, { index: mainPage, setHeaders: noCacheHtml }));
 
 app.use((req, res) => {
   if (req.path.startsWith('/api')) {
     return res.status(404).json({ ok: false, error: 'Endpoint không tồn tại' });
   }
-  const index = join(publicDir, 'index.html');
-  if (existsSync(index)) {
+  const mainFile = join(publicDir, mainPage);
+  if (existsSync(mainFile)) {
     // 404 trả về trang chủ — cũng là HTML nên phải chặn đệm tương tự
-    noCacheHtml(res, 'index.html');
-    return res.status(404).sendFile(index);
+    noCacheHtml(res, mainPage);
+    return res.status(404).sendFile(mainFile);
   }
   res.status(404).send('Không tìm thấy trang');
 });
@@ -147,7 +147,6 @@ const server = app.listen(PORT, async () => {
   console.log('  Bùi Thương Makeup API đang chạy');
   console.log(`  → http://localhost:${PORT}`);
   console.log(`  → Trang chủ   : http://localhost:${PORT}/`);
-  console.log(`  → Portfolio   : http://localhost:${PORT}/portfolio`);
   console.log(`  → Quản trị    : http://localhost:${PORT}/admin.html`);
   console.log(`  → Kiểm tra    : http://localhost:${PORT}/api/health`);
   console.log('');
